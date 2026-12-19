@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🛡️ Admin Panel — KeuanganKu</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
+  body {
+    min-height:100vh;
+    background:#06141b;
+    color:#e2e8f0;
+    overflow-x:hidden;
+  }
+
+  /* ============================================================
+     BACKGROUND KOIN EMAS & GRAFIK NAIK
+  ============================================================ */
+  .bg-scene {
+    position:fixed; inset:0; z-index:-2;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 65% 15%, rgba(212, 175, 55, 0.14) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 95%, rgba(16, 68, 74, 0.55) 0%, transparent 65%),
+      linear-gradient(180deg, #041216 0%, #071e24 45%, #092c33 100%);
+  }
+  .bg-scene svg {
+    position:absolute; bottom:0; left:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    pointer-events:none;
+  }
+  .bg-stars { position:absolute; inset:0; pointer-events:none; }
+  .bg-stars span {
+    position:absolute; border-radius:50%;
+    background:#fef08a;
+    box-shadow:0 0 6px rgba(254,240,138,0.8);
+    opacity:.45;
+    animation:starTwinkle 4s ease-in-out infinite;
+  }
+  @keyframes starTwinkle {
+    0%,100% { opacity:.2; transform:scale(.85); }
+    50% { opacity:.75; transform:scale(1.15); }
+  }
+
+  /* ============================================================
+     SIDIK JARI EKSKLUSIF
+  ============================================================ */
+  .fingerprint-screen {
+    position:fixed; inset:0; z-index:200;
+    background:radial-gradient(circle at 50% 48%, #0a1d2c 0%, #030b12 70%, #01060a 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px;
+    transition:opacity .55s ease, visibility .55s ease;
+    overflow:hidden;
+  }
+  .fingerprint-screen.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+
+  .fp-bg-grid {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(56,189,248,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.05) 1px, transparent 1px);
+    background-size:42px 42px;
+    mask-image:radial-gradient(circle at 50% 48%, black 15%, transparent 75%);
+    -webkit-mask-image:radial-gradient(circle at 50% 48%, black 15%, transparent 75%);
+    pointer-events:none;
+  }
+
+  .fp-top-bar {
+    position:absolute; top:26px; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:0 22px; z-index:10;
+  }
+  .fp-locked-badge {
+    display:flex; align-items:center; gap:8px;
+    padding:10px 18px; border-radius:12px;
+    background:rgba(244,63,94,.12);
+    border:1.5px solid #fb7185;
+    color:#fda4af; font-weight:800; font-size:.82rem;
+    letter-spacing:1.5px;
+    box-shadow:0 0 24px rgba(244,63,94,.35), inset 0 0 12px rgba(244,63,94,.15);
+  }
+  .fp-locked-badge .dot {
+    width:9px; height:9px; border-radius:50%;
+    background:#f43f5e; box-shadow:0 0 12px #f43f5e;
+    animation:pulse 1.3s infinite;
+  }
+  .fp-skip-btn {
+    padding:10px 22px; border-radius:12px;
+    background:rgba(6,182,212,.1);
+    border:1.5px solid #22d3ee;
+    color:#67e8f9; font-weight:800; font-size:.82rem;
+    letter-spacing:1.5px; cursor:pointer;
+    transition:.25s;
+    box-shadow:0 0 18px rgba(34,211,238,.25);
+  }
+  .fp-skip-btn:hover {
+    background:rgba(34,211,238,.25);
+    box-shadow:0 0 28px rgba(34,211,238,.55);
+    transform:translateY(-1px);
+  }
+
+  .fp-title {
+    font-size:1.55rem; font-weight:800; letter-spacing:3px;
+    color:#f0f9ff; text-align:center; margin-bottom:8px;
+    text-shadow:0 0 24px rgba(56,189,248,.65), 0 0 40px rgba(56,189,248,.3);
+    z-index:2;
+  }
+  .fp-subtitle {
+    font-size:.86rem; color:#7dd3fc; text-align:center; margin-bottom:34px;
+    letter-spacing:.5px; z-index:2;
+  }
+
+  .fp-stage {
+    position:relative;
+    width:310px; height:310px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:28px;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:none;
+    z-index:5;
+  }
+
+  .fp-orbit {
+    position:absolute; border-radius:50%;
+    pointer-events:none;
+    transition:opacity .3s;
+  }
+  .fp-orbit.r1 { width:310px; height:310px; border:1px dashed rgba(56,189,248,.28); animation:spinSlow 16s linear infinite; }
+  .fp-orbit.r2 { width:284px; height:284px; border:1.5px solid rgba(56,189,248,.22); border-top-color:#38bdf8; border-right-color:rgba(56,189,248,.45); animation:spinReverse 12s linear infinite; }
+  .fp-orbit.r3 { width:252px; height:252px; border:2px solid rgba(56,189,248,.2); border-bottom-color:#22d3ee; border-left-color:rgba(34,211,238,.55); box-shadow:0 0 16px rgba(56,189,248,.2); animation:spinSlow 8s linear infinite; }
+  .fp-orbit.r4 { width:220px; height:220px; border:1.5px dotted rgba(167,139,250,.45); animation:spinReverse 18s linear infinite; }
+  .fp-orbit.r5 { width:188px; height:188px; border:2px dashed rgba(245,158,11,.4); animation:spinSlow 10s linear infinite; }
+  @keyframes spinSlow { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+  @keyframes spinReverse { from { transform:rotate(360deg); } to { transform:rotate(0deg); } }
+
+  .fp-radar {
+    position:absolute; width:252px; height:252px; border-radius:50%;
+    background:conic-gradient(from 0deg, rgba(56,189,248,0) 0deg, rgba(56,189,248,.38) 42deg, transparent 78deg);
+    opacity:0; transition:opacity .3s;
+    pointer-events:none;
+    animation:spinSlow 1.8s linear infinite;
+  }
+  .fp-stage.scanning .fp-radar { opacity:1; }
+  .fp-stage.scanning .fp-orbit.r1 { animation-duration:4s; opacity:.75; }
+  .fp-stage.scanning .fp-orbit.r2 { animation-duration:2.5s; }
+  .fp-stage.scanning .fp-orbit.r3 { animation-duration:1.6s; box-shadow:0 0 30px rgba(56,189,248,.65); }
+  .fp-stage.scanning .fp-orbit.r4 { animation-duration:5s; opacity:.9; }
+  .fp-stage.scanning .fp-orbit.r5 { animation-duration:2.2s; opacity:1; border-color:rgba(245,158,11,.8); }
+
+  .fp-particles {
+    position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; border-radius:50%;
+  }
+  .fp-particles i {
+    position:absolute; width:4px; height:4px; border-radius:50%;
+    background:#7dd3fc; opacity:.25;
+    box-shadow:0 0 8px #38bdf8;
+    animation:particleFloat 3s ease-in-out infinite;
+  }
+  .fp-stage.scanning .fp-particles i { opacity:.95; background:#fff; }
+  @keyframes particleFloat {
+    0%,100% { transform:translateY(0) scale(1); }
+    50% { transform:translateY(-14px) scale(1.35); }
+  }
+
+  .fp-core {
+    position:relative; width:158px; height:158px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #142c40, #06131f 75%);
+    border:1.5px solid rgba(56,189,248,.45);
+    box-shadow:0 0 36px rgba(56,189,248,.32), inset 0 0 28px rgba(56,189,248,.22), 0 0 0 8px rgba(56,189,248,.05);
+    display:flex; align-items:center; justify-content:center;
+    z-index:3; transition:.3s;
+  }
+  .fp-stage.scanning .fp-core { border-color:#38bdf8; box-shadow:0 0 60px rgba(56,189,248,.85), inset 0 0 40px rgba(56,189,248,.45), 0 0 0 12px rgba(56,189,248,.12); }
+  .fp-stage.done .fp-core { border-color:#22c55e; box-shadow:0 0 70px rgba(34,197,94,.75), inset 0 0 36px rgba(34,197,94,.35); }
+  .fp-core svg { width:92px; height:92px; stroke:#38bdf8; stroke-width:1.85; fill:none; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 8px rgba(56,189,248,.7)); transition:.3s; }
+  .fp-stage.scanning .fp-core svg { stroke:#7dd3fc; filter:drop-shadow(0 0 14px rgba(56,189,248,1)); }
+  .fp-stage.done .fp-core svg { stroke:#22c55e; filter:drop-shadow(0 0 14px rgba(34,197,94,1)); }
+
+  .fp-scanline {
+    position:absolute; left:14px; right:14px; height:3px;
+    background:linear-gradient(90deg, transparent, #38bdf8, #fff, #38bdf8, transparent);
+    box-shadow:0 0 16px #38bdf8, 0 0 32px rgba(56,189,248,.7);
+    border-radius:4px;
+    opacity:0; top:50%; pointer-events:none; z-index:4;
+  }
+  .fp-stage.scanning .fp-scanline { opacity:1; animation:scanSweep 1.1s ease-in-out infinite alternate; }
+  @keyframes scanSweep { 0% { top:18%; } 100% { top:82%; } }
+
+  .fp-percent-box {
+    padding:12px 36px; border-radius:16px;
+    background:rgba(8,20,34,.88);
+    border:1.5px solid rgba(56,189,248,.45);
+    font-size:2.15rem; font-weight:800; color:#38bdf8;
+    letter-spacing:3px; margin-bottom:18px;
+    box-shadow:0 0 32px rgba(56,189,248,.25), inset 0 0 16px rgba(56,189,248,.1);
+    font-variant-numeric:tabular-nums; z-index:5;
+  }
+  .fp-percent-box.done { color:#22c55e; border-color:rgba(34,197,94,.6); box-shadow:0 0 28px rgba(34,197,94,.45); }
+  .fp-hint { font-size:.84rem; color:#94a3b8; text-align:center; z-index:5; }
+  .fp-hint b { color:#38bdf8; }
+
+  /* ============================================================
+     HEADER
+  ============================================================ */
+  header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 20px;
+    background:rgba(6,16,26,.88);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid rgba(56,189,248,.14);
+    position:sticky; top:0; z-index:50;
+    flex-wrap:wrap; gap:10px;
+  }
+  .logo-wrap { display:flex; align-items:center; gap:10px; }
+  .logo-icon { font-size:1.45rem; filter:drop-shadow(0 0 12px rgba(56,189,248,.6)); animation:pulse 2.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.1); } }
+  .logo-text { font-size:1.2rem; font-weight:800; }
+  .logo-text span { color:#38bdf8; }
+  .logo-sub { font-size:.65rem; color:#94a3b8; }
+
+  .header-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+  .clock-box {
+    display:flex; flex-direction:column; align-items:flex-end;
+    padding:6px 12px; border-radius:12px;
+    background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(99,102,241,.12));
+    border:1px solid rgba(56,189,248,.25);
+  }
+  .clock-time {
+    font-size:1.15rem; font-weight:800; letter-spacing:1px;
+    background:linear-gradient(135deg,#38bdf8,#a78bfa);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .clock-date { font-size:.6rem; color:#94a3b8; }
+
+  .btn {
+    padding:9px 16px; border:none; border-radius:10px; cursor:pointer;
+    font-weight:700; font-size:.84rem; transition:.2s;
+  }
+  .btn-primary { background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; }
+  .btn-ghost { background:transparent; color:#e2e8f0; border:1px solid rgba(255,255,255,.2); }
+  .btn-danger { background:#ef4444; color:#fff; padding:5px 10px; font-size:.72rem; }
+  .btn-sm { padding:5px 10px; font-size:.72rem; }
+
+  .icon-btn {
+    width:38px; height:38px; border-radius:10px;
+    border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.05);
+    color:#e2e8f0; font-size:1.1rem;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; transition:.2s; text-decoration:none;
+  }
+  .icon-btn:hover { background:rgba(255,255,255,.12); border-color:#38bdf8; }
+  .icon-btn.cs { color:#22c55e; border-color:rgba(34,197,94,.35); background:rgba(34,197,94,.1); }
+  .icon-btn.cs:hover { background:rgba(34,197,94,.25); }
+
+  /* LOGIN ADMIN */
+  .login-screen {
+    display:flex; align-items:center; justify-content:center;
+    min-height:calc(100vh - 70px); padding:24px;
+    position:relative; z-index:2;
+  }
+  .login-card {
+    width:100%; max-width:430px;
+    background:rgba(14,30,44,.86);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(56,189,248,.22);
+    border-radius:24px; padding:36px 30px;
+    box-shadow:0 25px 60px rgba(0,0,0,.55);
+  }
+  .login-card h1 { text-align:center; font-size:1.5rem; margin-bottom:6px; }
+  .login-card .sub { text-align:center; color:#94a3b8; font-size:.86rem; margin-bottom:24px; }
+  .login-card input {
+    width:100%; padding:13px 15px; margin-bottom:12px;
+    border-radius:12px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(6,16,26,.82); color:#e2e8f0; font-size:.92rem; outline:none;
+  }
+  .login-card input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+  .login-card .btn { width:100%; padding:13px; margin-top:6px; font-size:.95rem; }
+  .remember-row {
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:12px; font-size:.82rem; color:#cbd5e1; cursor:pointer;
+  }
+  .remember-row input[type="checkbox"] { width:17px; height:17px; accent-color:#38bdf8; cursor:pointer; }
+  .login-hint {
+    margin-top:18px; padding:12px; border-radius:12px;
+    background:rgba(56,189,248,.08); border:1px dashed rgba(56,189,248,.3);
+    font-size:.78rem; color:#94a3b8; text-align:center;
+  }
+  .login-hint b { color:#38bdf8; }
+  .login-error {
+    display:none; margin-top:10px; padding:9px; border-radius:10px;
+    background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.4);
+    color:#fca5a5; font-size:.82rem; text-align:center;
+  }
+  .login-error.show { display:block; }
+
+  /* DASHBOARD */
+  .dashboard { display:none; padding:20px; max-width:1300px; margin:0 auto; position:relative; z-index:2; }
+  .dashboard.active { display:block; }
+
+  .welcome-banner {
+    background:linear-gradient(135deg,rgba(56,189,248,.15),rgba(99,102,241,.15));
+    border:1px solid rgba(56,189,248,.3);
+    border-radius:18px; padding:20px 24px; margin-bottom:18px;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:14px;
+  }
+  .welcome-banner h2 { font-size:1.25rem; margin-bottom:4px; }
+  .welcome-banner p { color:#94a3b8; font-size:.84rem; }
+  .welcome-badge {
+    padding:7px 14px; border-radius:20px;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#fff; font-weight:800; font-size:.75rem;
+  }
+
+  /* STATISTIK */
+  .stats-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:14px; margin-bottom:20px;
+  }
+  .stat-card {
+    background:rgba(14,30,44,.82); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:16px; padding:16px 18px;
+    position:relative; overflow:hidden; transition:.25s;
+  }
+  .stat-card::before { content:''; position:absolute; top:0; left:0; width:100%; height:4px; }
+  .stat-card.blue::before { background:linear-gradient(90deg,#38bdf8,#6366f1); }
+  .stat-card.green::before { background:linear-gradient(90deg,#22c55e,#16a34a); }
+  .stat-card.purple::before { background:linear-gradient(90deg,#a78bfa,#8b5cf6); }
+  .stat-card.orange::before { background:linear-gradient(90deg,#f59e0b,#d97706); }
+  .stat-label { font-size:.72rem; color:#94a3b8; margin-bottom:5px; }
+  .stat-value { font-size:1.35rem; font-weight:800; }
+  .stat-card.blue .stat-value { color:#38bdf8; }
+  .stat-card.green .stat-value { color:#22c55e; }
+  .stat-card.purple .stat-value { color:#a78bfa; }
+  .stat-card.orange .stat-value { color:#f59e0b; }
+
+  /* MOTIVASI */
+  .motivasi-panel {
+    background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(99,102,241,.12));
+    border:1px solid rgba(56,189,248,.3);
+    border-radius:16px; padding:18px 22px; margin-bottom:18px;
+    position:relative; overflow:hidden;
+  }
+  .motivasi-panel::before { content:'💡'; position:absolute; right:-10px; bottom:-20px; font-size:5.5rem; opacity:.08; }
+  .motivasi-label { font-size:.7rem; color:#38bdf8; font-weight:800; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px; }
+  .motivasi-text { font-size:.94rem; line-height:1.5; font-style:italic; margin-bottom:12px; }
+  .motivasi-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+  .panel {
+    background:rgba(14,30,44,.82); backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:18px; padding:18px; margin-bottom:18px;
+  }
+  .panel h2 { font-size:1rem; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+
+  /* TABEL USER */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.82rem; }
+  th, td { padding:9px 10px; text-align:left; border-bottom:1px solid rgba(255,255,255,.06); }
+  th { color:#94a3b8; font-weight:700; font-size:.7rem; text-transform:uppercase; }
+  tr:hover td { background:rgba(255,255,255,.03); }
+
+  .pass-cell { display:flex; align-items:center; gap:6px; }
+  .pass-value {
+    font-family:monospace; font-size:.8rem; color:#e2e8f0;
+    background:rgba(6,16,26,.7); padding:3px 7px; border-radius:6px;
+    max-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .eye-btn { background:transparent; border:none; color:#38bdf8; cursor:pointer; font-size:.92rem; padding:2px 5px; }
+
+  .form-row { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:8px; margin-bottom:12px; }
+  .form-row input {
+    padding:9px 11px; border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(6,16,26,.8); color:#e2e8f0;
+    font-size:.8rem; outline:none;
+  }
+
+  /* AKSES DATA USER */
+  .user-detail-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .ud-tab {
+    padding:6px 12px; border-radius:16px; font-size:.74rem; cursor:pointer;
+    border:1px solid rgba(255,255,255,.15); background:transparent; color:#94a3b8;
+    font-weight:700; transition:.2s;
+  }
+  .ud-tab.active { background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; border-color:transparent; }
+
+  .user-detail-content { display:none; }
+  .user-detail-content.active { display:block; }
+
+  .detail-item {
+    background:rgba(6,16,26,.62);
+    border-radius:11px; padding:10px 13px; margin-bottom:8px;
+    border-left:4px solid #38bdf8;
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    flex-wrap:wrap;
+  }
+  .detail-item.income { border-left-color:#22c55e; }
+  .detail-item.expense { border-left-color:#ef4444; }
+  .detail-item.debt { border-left-color:#f59e0b; }
+  .detail-item.inst { border-left-color:#a78bfa; }
+  .detail-item.sav { border-left-color:#38bdf8; }
+  .detail-item.act { border-left-color:#f472b6; }
+  .detail-info { display:flex; flex-direction:column; gap:2px; }
+  .detail-name { font-weight:700; font-size:.84rem; }
+  .detail-meta { font-size:.68rem; color:#94a3b8; }
+  .detail-amount { font-weight:800; font-size:.85rem; }
+  .detail-amount.income { color:#22c55e; }
+  .detail-amount.expense { color:#ef4444; }
+  .detail-amount.debt { color:#f59e0b; }
+  .detail-amount.inst { color:#a78bfa; }
+  .detail-amount.sav { color:#38bdf8; }
+  .empty-state { text-align:center; padding:18px; color:#64748b; font-size:.8rem; }
+
+  .progress-bar { height:6px; background:rgba(255,255,255,.1); border-radius:4px; overflow:hidden; width:110px; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,#a78bfa,#8b5cf6); }
+  .progress-fill.done { background:linear-gradient(90deg,#22c55e,#16a34a); }
+
+  /* ============================================================
+     DRAWER MENU ADMIN
+  ============================================================ */
+  .drawer-overlay {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,.65);
+    backdrop-filter:blur(4px);
+    z-index:150;
+    opacity:0; visibility:hidden;
+    transition:.3s;
+  }
+  .drawer-overlay.active { opacity:1; visibility:visible; }
+
+  .drawer {
+    position:fixed; top:0; right:0; bottom:0;
+    width:min(340px, 85vw);
+    background:#f5f0e6;
+    color:#111;
+    z-index:151;
+    transform:translateX(100%);
+    transition:transform .35s cubic-bezier(.4,0,.2,1);
+    display:flex; flex-direction:column;
+    overflow-y:auto;
+    box-shadow:-10px 0 40px rgba(0,0,0,.6);
+  }
+  .drawer.active { transform:translateX(0); }
+
+  .drawer-top {
+    position:relative;
+    background:linear-gradient(135deg,#ef4444,#dc2626);
+    color:#fff;
+    padding:34px 20px 24px;
+    text-align:center;
+    overflow:hidden;
+    border-bottom:3px solid #111;
+  }
+  .drawer-top::before {
+    content:''; position:absolute; top:-40px; left:-40px;
+    width:120px; height:120px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.25);
+  }
+  .drawer-top::after {
+    content:''; position:absolute; bottom:-60px; right:-30px;
+    width:140px; height:140px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.18);
+  }
+  .drawer-avatar {
+    width:70px; height:70px; border-radius:50%;
+    border:3px solid #111;
+    background:linear-gradient(135deg,#8b5cf6,#6366f1);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.9rem; margin:0 auto 10px;
+    position:relative; z-index:2;
+  }
+  .drawer-name {
+    font-size:1.1rem; font-weight:900; letter-spacing:1.5px;
+    text-transform:uppercase; position:relative; z-index:2;
+  }
+  .drawer-badge {
+    display:inline-block; margin-top:6px;
+    padding:3px 12px; border-radius:10px;
+    background:#fff; color:#111; font-weight:900; font-size:.66rem;
+    letter-spacing:1.5px; border:2px solid #111;
+  }
+  .drawer-exp {
+    display:inline-block; margin-top:6px;
+    padding:4px 12px; border-radius:6px;
+    background:#111; color:#fff; font-weight:800; font-size:.62rem;
+    letter-spacing:1px;
+  }
+
+  .drawer-menu {
+    flex:1; padding:16px 14px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .drawer-item {
+    display:flex; align-items:center; gap:12px;
+    padding:12px 14px;
+    background:#fff;
+    border:2px solid #111;
+    border-radius:14px;
+    box-shadow:4px 4px 0 #111;
+    cursor:pointer;
+    transition:.15s;
+    font-weight:800; font-size:.84rem; color:#111;
+    text-decoration:none;
+  }
+  .drawer-item:hover { transform:translate(2px,2px); box-shadow:2px 2px 0 #111; }
+  .drawer-item .di-icon {
+    width:34px; height:34px; border-radius:9px;
+    background:#fecaca; border:1.5px solid #111;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem; flex-shrink:0;
+  }
+  .drawer-item .di-label { flex:1; }
+  .drawer-item .di-arrow { color:#111; font-weight:900; }
+  .drawer-item.danger { background:#ef4444; color:#fff; }
+  .drawer-item.danger .di-icon { background:#fecaca; color:#991b1b; }
+  .drawer-item.danger .di-arrow { color:#fff; }
+
+  /* ============================================================
+     AI SATRIA ADMIN — TOMBOL BULAT
+  ============================================================ */
+  .ai-fab {
+    position:fixed; bottom:22px; right:18px;
+    width:60px; height:60px; border-radius:50%;
+    background:linear-gradient(135deg,#38bdf8,#6366f1);
+    border:none; cursor:pointer; z-index:80;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.7rem; box-shadow:0 8px 24px rgba(56,189,248,.55);
+    user-select:none; touch-action:none; padding:0;
+  }
+  .ai-fab.dragging { cursor:grabbing; transition:none; }
+  .ai-fab .badge {
+    position:absolute; top:-3px; right:-3px;
+    width:19px; height:19px; border-radius:50%;
+    background:#22c55e; color:#fff; font-size:.62rem;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; border:2px solid #06141b;
+    pointer-events:none;
+  }
+  .ai-fab .pulse-ring {
+    position:absolute; inset:-5px; border-radius:50%;
+    border:2px solid rgba(56,189,248,.6);
+    animation:ring 2s ease-out infinite; pointer-events:none;
+  }
+  @keyframes ring { 0% { transform:scale(1); opacity:1; } 100% { transform:scale(1.5); opacity:0; } }
+
+  .ai-chat-panel {
+    position:fixed; bottom:92px; right:18px;
+    width:350px; max-width:calc(100vw - 36px);
+    height:470px; max-height:calc(100vh - 120px);
+    background:rgba(14,30,44,.97);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(56,189,248,.3);
+    border-radius:20px; z-index:79;
+    display:none; flex-direction:column; overflow:hidden;
+  }
+  .ai-chat-panel.active { display:flex; }
+  .ai-chat-header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:13px 15px;
+    background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(99,102,241,.2));
+  }
+  .ai-chat-title { display:flex; align-items:center; gap:9px; }
+  .ai-chat-avatar { width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#38bdf8,#6366f1); display:flex; align-items:center; justify-content:center; }
+  .ai-chat-name { font-weight:700; font-size:.86rem; }
+  .ai-chat-status { font-size:.64rem; color:#22c55e; }
+  .ai-chat-close { background:rgba(255,255,255,.1); border:none; color:#e2e8f0; width:26px; height:26px; border-radius:50%; cursor:pointer; }
+  .ai-modes { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid rgba(255,255,255,.06); flex-wrap:wrap; }
+  .ai-mode { padding:4px 10px; border-radius:14px; font-size:.68rem; cursor:pointer; border:1px solid rgba(255,255,255,.15); background:transparent; color:#94a3b8; font-weight:700; }
+  .ai-mode.active { background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; border-color:transparent; }
+  .ai-chat-box { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:10px; }
+  .ai-msg { max-width:85%; padding:8px 11px; border-radius:13px; font-size:.8rem; line-height:1.45; }
+  .ai-msg.user { align-self:flex-end; background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; }
+  .ai-msg.ai { align-self:flex-start; background:rgba(51,65,85,.92); color:#e2e8f0; }
+  .ai-msg.ai .ai-name { font-size:.62rem; color:#38bdf8; font-weight:800; margin-bottom:2px; display:block; }
+  .ai-chat-input-row { display:flex; gap:7px; padding:9px 12px; border-top:1px solid rgba(255,255,255,.06); }
+  .ai-chat-input-row input { flex:1; padding:8px 11px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(6,16,26,.82); color:#e2e8f0; font-size:.8rem; outline:none; }
+  .ai-chat-input-row button { padding:8px 13px; border-radius:10px; border:none; background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; font-weight:700; cursor:pointer; font-size:.8rem; }
+  .ai-quick-replies { display:flex; gap:5px; flex-wrap:wrap; padding:0 12px 9px; }
+  .ai-quick-reply { font-size:.64rem; padding:4px 9px; border-radius:14px; background:rgba(56,189,248,.12); color:#38bdf8; cursor:pointer; border:1px solid rgba(56,189,248,.3); }
+
+  @media (max-width:720px) {
+    header { padding:10px 12px; }
+    .clock-time { font-size:.95rem; }
+    .logo-text { font-size:1rem; }
+    .dashboard { padding:14px 10px; }
+    .form-row { grid-template-columns:1fr; }
+    .ai-fab { bottom:16px; right:14px; width:54px; height:54px; font-size:1.5rem; }
+    .ai-chat-panel { right:10px; bottom:80px; width:calc(100vw - 20px); height:430px; }
+    .fp-stage { width:260px; height:260px; }
+    .fp-orbit.r1 { width:260px; height:260px; }
+    .fp-orbit.r2 { width:238px; height:238px; }
+    .fp-orbit.r3 { width:212px; height:212px; }
+    .fp-orbit.r4 { width:186px; height:186px; }
+    .fp-orbit.r5 { width:160px; height:160px; }
+    .fp-radar { width:212px; height:212px; }
+    .fp-core { width:132px; height:132px; }
+    .fp-core svg { width:76px; height:76px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- AUDIO BREAKBEAT -->
+<audio id="bgmAudio" src="breakbeat.mp3" loop preload="auto"></audio>
+
+<!-- BACKGROUND -->
+<div class="bg-scene" id="bgScene">
+  <div class="bg-stars" id="bgStars"></div>
+  <svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="goldCyl" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#8a6a1f"/><stop offset="22%" stop-color="#d4af37"/><stop offset="55%" stop-color="#f7e08b"/><stop offset="82%" stop-color="#c99e2c"/><stop offset="100%" stop-color="#7a5a14"/>
+      </linearGradient>
+      <linearGradient id="goldTop" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f9e79f"/><stop offset="50%" stop-color="#e5c158"/><stop offset="100%" stop-color="#b88a22"/>
+      </linearGradient>
+      <linearGradient id="curveGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#d4af37" stop-opacity="0"/><stop offset="35%" stop-color="#e5c158" stop-opacity="0.85"/><stop offset="75%" stop-color="#fef08a" stop-opacity="1"/><stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+      </linearGradient>
+      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="8" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <circle cx="400" cy="1020" r="490" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+    <circle cx="400" cy="1020" r="400" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+    <circle cx="400" cy="1020" r="310" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1.5"/>
+    <circle cx="400" cy="1020" r="220" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+    <path d="M 20 775 C 230 710, 370 660, 480 560 C 530 515, 565 480, 610 455" fill="none" stroke="url(#curveGrad)" stroke-width="6" stroke-linecap="round" filter="url(#glow)"/>
+    <circle cx="610" cy="455" r="22" fill="none" stroke="rgba(255,245,180,0.25)" stroke-width="1.5"/>
+    <circle cx="610" cy="455" r="15" fill="none" stroke="rgba(255,245,180,0.5)" stroke-width="1.5"/>
+    <circle cx="610" cy="455" r="8" fill="#fff9c4" filter="url(#glow)"/>
+    <line x1="610" y1="478" x2="610" y2="710" stroke="rgba(255,245,180,0.35)" stroke-width="1.5" stroke-dasharray="4 6"/>
+    <g transform="translate(155, 815)">
+      <path d="M 0 14 L 0 82 A 68 17 0 0 0 136 82 L 136 14 Z" fill="url(#goldCyl)"/>
+      <ellipse cx="68" cy="65" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="49" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="33" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="68" ry="17" fill="url(#goldTop)" stroke="#e8c86a" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="54" ry="13" fill="none" stroke="rgba(120,85,15,0.5)" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(332, 760)">
+      <path d="M 0 14 L 0 145 A 68 17 0 0 0 136 145 L 136 14 Z" fill="url(#goldCyl)"/>
+      <ellipse cx="68" cy="128" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="111" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="94" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="77" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="60" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="43" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="26" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="68" ry="17" fill="url(#goldTop)" stroke="#e8c86a" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="54" ry="13" fill="none" stroke="rgba(120,85,15,0.5)" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(508, 690)">
+      <path d="M 0 14 L 0 228 A 68 17 0 0 0 136 228 L 136 14 Z" fill="url(#goldCyl)"/>
+      <ellipse cx="68" cy="211" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="194" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="177" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="160" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="143" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="126" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="109" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="92" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="75" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="58" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="41" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="24" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="68" ry="17" fill="url(#goldTop)" stroke="#e8c86a" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="54" ry="13" fill="none" stroke="rgba(120,85,15,0.5)" stroke-width="1.5"/>
+    </g>
+  </svg>
+</div>
+
+<!-- SIDIK JARI -->
+<div class="fingerprint-screen" id="fingerprintScreen">
+  <div class="fp-bg-grid"></div>
+  <div class="fp-top-bar">
+    <div class="fp-locked-badge"><span class="dot"></span>LOCKED</div>
+    <button class="fp-skip-btn" onclick="skipFingerprint()">LEWATI</button>
+  </div>
+  <div class="fp-title">VERIFIKASI SIDIK JARI</div>
+  <div class="fp-subtitle">Tekan &amp; tahan untuk membuka sistem admin</div>
+  <div class="fp-stage" id="fpStage">
+    <div class="fp-orbit r1"></div>
+    <div class="fp-orbit r2"></div>
+    <div class="fp-orbit r3"></div>
+    <div class="fp-orbit r4"></div>
+    <div class="fp-orbit r5"></div>
+    <div class="fp-radar"></div>
+    <div class="fp-particles" id="fpParticles"></div>
+    <div class="fp-core">
+      <svg viewBox="0 0 64 64">
+        <path d="M32 58 C32 42 36 30 36 22 C36 14 30 10 24 12 C16 15 14 24 16 34"/>
+        <path d="M26 50 C27 38 29 28 29 22 C29 18 27 16 24 17 C20 18 19 24 20 32"/>
+        <path d="M38 54 C40 42 42 30 41 22 C40 13 32 7 23 10 C14 13 11 23 13 35 C14 42 16 49 19 55"/>
+        <path d="M32 6 C44 6 51 15 50 28 C49 38 46 48 43 56"/>
+        <path d="M22 37 C23 44 25 50 28 54"/>
+        <path d="M34 46 C35 38 36 28 34 21"/>
+      </svg>
+      <div class="fp-scanline"></div>
+    </div>
+  </div>
+  <div class="fp-percent-box" id="fpPercent">0%</div>
+  <div class="fp-hint">Sentuh &amp; tahan hingga <b>100%</b></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-wrap">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <div class="logo-text">Admin <span>Panel</span></div>
+      <div class="logo-sub">KeuanganKu — Panel Administrator</div>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <button class="icon-btn" id="musicBtn" onclick="toggleMusic()" title="Musik Breakbeat">
+      <span id="musicIcon">🎵</span>
+    </button>
+
+    <a href="https://wa.me/6283176742409?text=Halo%20Customer%20Service%20KeuanganKu%2C%20saya%20butuh%20bantuan." target="_blank" class="icon-btn cs" title="Customer Service — Hubungi jika ada kendala">
+      🎧
+    </a>
+
+    <div class="clock-box">
+      <div class="clock-time" id="clockTime">00:00:00</div>
+      <div class="clock-date" id="clockDate">Memuat...</div>
+    </div>
+
+    <button class="icon-btn" id="hamburgerBtn" onclick="openDrawer()" title="Menu">
+      ☰
+    </button>
+  </div>
+</header>
+
+<!-- LOGIN ADMIN -->
+<section class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <h1>🛡️ Admin Panel</h1>
+    <p class="sub">Masuk dengan akun administrator</p>
+    <input type="text" id="loginUser" placeholder="Username" autocomplete="username" />
+    <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password" onkeypress="if(event.key==='Enter') doLogin()" />
+    <label class="remember-row">
+      <input type="checkbox" id="rememberAdmin" />
+      <span>Ingat saya di perangkat ini</span>
+    </label>
+    <button class="btn btn-primary" onclick="doLogin()">Masuk</button>
+    <div class="login-error" id="loginError">❌ Username atau password salah!</div>
+    <div class="login-hint">
+      🔑 Login admin:<br>
+      <b>bagas</b> / <b>satria123</b>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD ADMIN -->
+<main class="dashboard" id="dashboard">
+
+  <div class="welcome-banner">
+    <div>
+      <h2 id="welcomeTitle">Selamat datang, Admin! 👋</h2>
+      <p id="welcomeSub">Semoga harimu produktif dan penuh keberkahan.</p>
+    </div>
+    <div class="welcome-badge" id="greetingBadge">🟢 Online</div>
+  </div>
+
+  <div class="motivasi-panel">
+    <div class="motivasi-label">✨ Motivasi Admin Hari Ini</div>
+    <div class="motivasi-text" id="motivasiText">Memuat motivasi...</div>
+    <div class="motivasi-actions">
+      <button class="btn btn-primary btn-sm" onclick="newMotivasi()">🔄 Ganti</button>
+      <button class="btn btn-ghost btn-sm" onclick="copyMotivasi()">📋 Salin</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card blue"><div class="stat-label">👥 Total User</div><div class="stat-value" id="statUsers">0</div></div>
+    <div class="stat-card green"><div class="stat-label">💰 Total Transaksi</div><div class="stat-value" id="statTx">0</div></div>
+    <div class="stat-card purple"><div class="stat-label">📊 Total Pemasukan</div><div class="stat-value" id="statIncome">Rp 0</div></div>
+    <div class="stat-card orange"><div class="stat-label">📉 Total Pengeluaran</div><div class="stat-value" id="statExpense">Rp 0</div></div>
+  </div>
+
+  <!-- TABEL USER — DENGAN EMAIL & PASSWORD -->
+  <div class="panel">
+    <h2>👥 Daftar Pengguna (Email & Password)</h2>
+    <div class="form-row">
+      <input type="text" id="newUserName" placeholder="Nama" />
+      <input type="email" id="newUserEmail" placeholder="Email" />
+      <input type="text" id="newUserPass" placeholder="Password" />
+      <button class="btn btn-primary btn-sm" onclick="addUser()">Tambah</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nama</th><th>Email</th><th>Password</th><th>Aksi</th></tr></thead>
+        <tbody id="userTableBody">
+          <tr><td colspan="4" style="text-align:center; color:#64748b; padding:24px;">Belum ada pengguna</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AKSES DATA USER -->
+  <div class="panel">
+    <h2>🔍 Akses Data Pengguna (Pilih User)</h2>
+    <select id="userSelect" onchange="renderSelectedUserData()" style="width:100%; max-width:320px; padding:10px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); background:rgba(6,16,26,.85); color:#e2e8f0; font-size:.84rem; outline:none; margin-bottom:12px;">
+      <option value="">-- Pilih Pengguna --</option>
+    </select>
+
+    <div class="user-detail-tabs">
+      <button class="ud-tab active" data-tab="tx" onclick="setUserDetailTab('tx')">💸 Transaksi</button>
+      <button class="ud-tab" data-tab="debt" onclick="setUserDetailTab('debt')">⚠️ Tunggakan</button>
+      <button class="ud-tab" data-tab="inst" onclick="setUserDetailTab('inst')">📆 Cicilan</button>
+      <button class="ud-tab" data-tab="sav" onclick="setUserDetailTab('sav')">🏦 Tabungan</button>
+      <button class="ud-tab" data-tab="act" onclick="setUserDetailTab('act')">🕒 Aktivitas</button>
+    </div>
+
+    <div id="udTx" class="user-detail-content active"><div class="empty-state">Pilih pengguna untuk melihat transaksi.</div></div>
+    <div id="udDebt" class="user-detail-content"><div class="empty-state">Pilih pengguna untuk melihat tunggakan.</div></div>
+    <div id="udInst" class="user-detail-content"><div class="empty-state">Pilih pengguna untuk melihat cicilan.</div></div>
+    <div id="udSav" class="user-detail-content"><div class="empty-state">Pilih pengguna untuk melihat tabungan.</div></div>
+    <div id="udAct" class="user-detail-content"><div class="empty-state">Pilih pengguna untuk melihat aktivitas.</div></div>
+  </div>
+</main>
+
+<!-- ============================================================
+     DRAWER MENU ADMIN
+============================================================ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-top">
+    <div class="drawer-avatar">🛡️</div>
+    <div class="drawer-name" id="drawerName">WELCOME BACK, BAGAS</div>
+    <div class="drawer-badge">VIP</div>
+    <div class="drawer-exp">EXP : PERMANENT</div>
+  </div>
+
+  <div class="drawer-menu">
+    <button class="drawer-item" onclick="drawerAction('chat')">
+      <span class="di-icon">💬</span><span class="di-label">Chat</span><span class="di-arrow">›</span>
+    </button>
+    <button class="drawer-item" onclick="drawerAction('spotify')">
+      <span class="di-icon">🎵</span><span class="di-label">Spotify</span><span class="di-arrow">›</span>
+    </button>
+    <button class="drawer-item" onclick="drawerAction('tampilan')">
+      <span class="di-icon">🎨</span><span class="di-label">Tampilan</span><span class="di-arrow">›</span>
+    </button>
+    <button class="drawer-item" onclick="drawerAction('riwayat')">
+      <span class="di-icon">🕒</span><span class="di-label">Riwayat Aktivitas</span><span class="di-arrow">›</span>
+    </button>
+    <button class="drawer-item" onclick="drawerAction('password')">
+      <span class="di-icon">🔒</span><span class="di-label">Ganti Password</span><span class="di-arrow">›</span>
+    </button>
+    <div style="flex:1;"></div>
+    <button class="drawer-item danger" onclick="drawerAction('logout')">
+      <span class="di-icon">🚪</span><span class="di-label">Keluar</span><span class="di-arrow">›</span>
+    </button>
+  </div>
+</aside>
+
+<!-- AI SATRIA ADMIN -->
+<button class="ai-fab" id="aiFab" title="AI Satria Admin">
+  <span class="pulse-ring"></span>
+  <span>🤖</span>
+  <span class="badge" id="aiBadge">1</span>
+</button>
+
+<div class="ai-chat-panel" id="aiChatPanel">
+  <div class="ai-chat-header">
+    <div class="ai-chat-title">
+      <div class="ai-chat-avatar">🤖</div>
+      <div>
+        <div class="ai-chat-name">AI Satria Admin</div>
+        <div class="ai-chat-status">● Online</div>
+      </div>
+    </div>
+    <button class="ai-chat-close" onclick="closeAIChat()">×</button>
+  </div>
+  <div class="ai-modes">
+    <button class="ai-mode active" data-mode="umum" onclick="setAIMode('umum')">💬 Umum</button>
+    <button class="ai-mode" data-mode="keuangan" onclick="setAIMode('keuangan')">💰 Keuangan</button>
+    <button class="ai-mode" data-mode="motivasi" onclick="setAIMode('motivasi')">✨ Motivasi</button>
+  </div>
+  <div class="ai-chat-box" id="chatBox"></div>
+  <div class="ai-chat-input-row">
+    <input type="text" id="chatInput" placeholder="Tanya apa saja..." onkeypress="if(event.key==='Enter') sendChat()" />
+    <button onclick="sendChat()">Kirim</button>
+  </div>
+  <div class="ai-quick-replies" id="quickReplies"></div>
+</div>
+
+<!-- MODAL GANTI PASSWORD ADMIN -->
+<div id="pwOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); align-items:center; justify-content:center; z-index:100;">
+  <div style="background:linear-gradient(145deg,#132638,#08131e); border:1px solid rgba(56,189,248,.22); border-radius:20px; padding:26px; width:90%; max-width:400px;">
+    <button onclick="closePwModal()" style="float:right; background:none; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer;">×</button>
+    <h2 style="text-align:center; margin-bottom:6px;">🔒 Ganti Password Admin</h2>
+    <p style="text-align:center; color:#94a3b8; font-size:.8rem; margin-bottom:18px;">Masukkan password lama & baru</p>
+    <input type="password" id="oldAdminPass" placeholder="Password lama" style="width:100%; padding:10px 12px; margin-bottom:10px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(6,16,26,.8); color:#e2e8f0; font-size:.85rem; outline:none;" />
+    <input type="password" id="newAdminPass" placeholder="Password baru" style="width:100%; padding:10px 12px; margin-bottom:10px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(6,16,26,.8); color:#e2e8f0; font-size:.85rem; outline:none;" />
+    <input type="password" id="confirmAdminPass" placeholder="Konfirmasi password baru" style="width:100%; padding:10px 12px; margin-bottom:10px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(6,16,26,.8); color:#e2e8f0; font-size:.85rem; outline:none;" />
+    <button class="btn btn-primary" onclick="changeAdminPassword()" style="width:100%; padding:10px; margin-top:6px;">Simpan Password Baru</button>
+  </div>
+</div>
+
+<!-- MODAL RIWAYAT AKTIVITAS ADMIN -->
+<div id="activityOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); align-items:center; justify-content:center; z-index:100;">
+  <div style="background:linear-gradient(145deg,#132638,#08131e); border:1px solid rgba(56,189,248,.22); border-radius:20px; padding:26px; width:90%; max-width:420px;">
+    <button onclick="closeActivityModal()" style="float:right; background:none; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer;">×</button>
+    <h2 style="text-align:center; margin-bottom:6px;">🕒 Riwayat Aktivitas Admin</h2>
+    <p style="text-align:center; color:#94a3b8; font-size:.8rem; margin-bottom:14px;">Catatan aktivitas admin</p>
+    <div id="activityList" style="max-height:300px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   BACKGROUND STARS
+============================================================ */
+(function initBgStars() {
+  const container = document.getElementById('bgStars');
+  if (!container) return;
+  for (let i = 0; i < 45; i++) {
+    const s = document.createElement('span');
+    const size = Math.random() * 2.5 + 1;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 70 + '%';
+    s.style.animationDelay = (Math.random() * 4) + 's';
+    container.appendChild(s);
+  }
+})();
+
+/* ============================================================
+   MUSIK — PUTAR FILE breakbeat.mp3
+============================================================ */
+let musicPlaying = false;
+
+function toggleMusic() {
+  const audio = document.getElementById('bgmAudio');
+  const btn = document.getElementById('musicBtn');
+  const icon = document.getElementById('musicIcon');
+  if (!audio) return;
+
+  if (audio.paused) {
+    audio.play().then(() => {
+      musicPlaying = true;
+      if (btn) btn.classList.add('playing');
+      if (icon) icon.textContent = '⏸️';
+    }).catch(err => {
+      alert('Gagal memutar musik: ' + err.message + '\nPastikan file breakbeat.mp3 ada di repo.');
+    });
+  } else {
+    audio.pause();
+    musicPlaying = false;
+    if (btn) btn.classList.remove('playing');
+    if (icon) icon.textContent = '🎵';
+  }
+}
+function stopMusic() {
+  const audio = document.getElementById('bgmAudio');
+  const btn = document.getElementById('musicBtn');
+  const icon = document.getElementById('musicIcon');
+  if (audio && !audio.paused) {
+    audio.pause();
+    musicPlaying = false;
+    if (btn) btn.classList.remove('playing');
+    if (icon) icon.textContent = '🎵';
+  }
+}
+
+/* ============================================================
+   SIDIK JARI
+============================================================ */
+(function initFpParticles() {
+  const box = document.getElementById('fpParticles');
+  if (!box) return;
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('i');
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.random() * 120 + 20;
+    p.style.left = (50 + Math.cos(angle) * radius * 0.45) + '%';
+    p.style.top = (50 + Math.sin(angle) * radius * 0.45) + '%';
+    p.style.animationDelay = (Math.random() * 3) + 's';
+    p.style.width = p.style.height = (Math.random() * 3 + 2) + 'px';
+    box.appendChild(p);
+  }
+})();
+
+let fpScanning = false, fpProgress = 0, fpInterval = null;
+function playScanBeep(freq = 880, dur = 0.05) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.04, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+function playSuccessChime() { [660, 880, 1100].forEach((f, i) => setTimeout(() => playScanBeep(f, 0.14), i * 110)); }
+
+function startFingerprintScan(e) {
+  if (e) e.preventDefault();
+  if (fpScanning) return;
+  fpScanning = true; fpProgress = 0;
+  const stage = document.getElementById('fpStage');
+  const percent = document.getElementById('fpPercent');
+  stage.classList.add('scanning'); stage.classList.remove('done');
+  percent.classList.remove('done'); percent.textContent = '0%';
+  if (navigator.vibrate) navigator.vibrate(30);
+
+  fpInterval = setInterval(() => {
+    fpProgress += 2;
+    percent.textContent = fpProgress + '%';
+    if (fpProgress % 10 === 0) playScanBeep(700 + fpProgress * 4, 0.03);
+    if (navigator.vibrate && fpProgress % 20 === 0) navigator.vibrate(15);
+    if (fpProgress >= 100) { clearInterval(fpInterval); completeFingerprint(); }
+  }, 28);
+}
+function stopFingerprintScan() {
+  if (!fpScanning) return;
+  fpScanning = false;
+  document.getElementById('fpStage').classList.remove('scanning');
+  if (fpInterval) clearInterval(fpInterval);
+  if (fpProgress < 100) setTimeout(() => { if (!fpScanning) { fpProgress = 0; document.getElementById('fpPercent').textContent = '0%'; } }, 450);
+}
+function completeFingerprint() {
+  fpScanning = false;
+  const stage = document.getElementById('fpStage');
+  const percent = document.getElementById('fpPercent');
+  stage.classList.remove('scanning'); stage.classList.add('done');
+  percent.classList.add('done'); percent.textContent = '100%';
+  playSuccessChime();
+  if (navigator.vibrate) navigator.vibrate([50, 40, 80]);
+  setTimeout(() => {
+    document.getElementById('fingerprintScreen').classList.add('hidden');
+    const savedAdmin = localStorage.getItem('keuanganku_remember_admin');
+    if (savedAdmin) {
+      document.getElementById('loginUser').value = savedAdmin;
+      document.getElementById('rememberAdmin').checked = true;
+      document.getElementById('loginPass').focus();
+    }
+  }, 420);
+}
+function skipFingerprint() {
+  document.getElementById('fingerprintScreen').classList.add('hidden');
+  const savedAdmin = localStorage.getItem('keuanganku_remember_admin');
+  if (savedAdmin) {
+    document.getElementById('loginUser').value = savedAdmin;
+    document.getElementById('rememberAdmin').checked = true;
+  }
+}
+(function initFingerprint() {
+  const stage = document.getElementById('fpStage');
+  if (!stage) return;
+  stage.addEventListener('pointerdown', startFingerprintScan);
+  stage.addEventListener('pointerup', stopFingerprintScan);
+  stage.addEventListener('pointerleave', stopFingerprintScan);
+  stage.addEventListener('pointercancel', stopFingerprintScan);
+  stage.addEventListener('touchstart', startFingerprintScan, {passive:false});
+  stage.addEventListener('touchend', stopFingerprintScan);
+  stage.addEventListener('touchcancel', stopFingerprintScan);
+})();
+
+/* ============================================================
+   CLOCK
+============================================================ */
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockTime').textContent = now.toLocaleTimeString('id-ID', { hour12:false });
+  document.getElementById('clockDate').textContent = now.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const hour = now.getHours();
+  let greeting = 'Selamat malam 🌙';
+  if (hour >= 4 && hour < 11) greeting = 'Selamat pagi ☀️';
+  else if (hour >= 11 && hour < 15) greeting = 'Selamat siang 🌤️';
+  else if (hour >= 15 && hour < 18) greeting = 'Selamat sore 🌅';
+  const badge = document.getElementById('greetingBadge');
+  if (badge) badge.textContent = greeting;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ============================================================
+   STATE ADMIN — SINKRON DENGAN USER
+============================================================ */
+let users = JSON.parse(localStorage.getItem('keuanganku_users') || '{}');
+let chatHistory = JSON.parse(localStorage.getItem('keuanganku_admin_chat') || '[]');
+let adminActivities = JSON.parse(localStorage.getItem('keuanganku_activity_admin') || '[]');
+let aiMode = 'umum';
+let ADMIN_PASS = localStorage.getItem('keuanganku_admin_pass') || 'satria123';
+
+function logAdminActivity(text) {
+  const list = JSON.parse(localStorage.getItem('keuanganku_activity_admin') || '[]');
+  list.unshift({ text, date: new Date().toLocaleString('id-ID') });
+  localStorage.setItem('keuanganku_activity_admin', JSON.stringify(list.slice(-50)));
+  adminActivities = list;
+}
+
+/* ============================================================
+   MOTIVASI
+============================================================ */
+const MOTIVASI_LIST = [
+  "Jangan menabung dari sisa pengeluaran, tapi keluarkan dari tabunganmu. — Warren Buffett",
+  "Kekayaan bukanlah tentang memiliki banyak uang, tapi tentang memiliki banyak pilihan. — Chris Rock",
+  "Investasi terbaik adalah investasi pada diri sendiri. — Warren Buffett",
+  "Disiplin adalah jembatan antara impian dan pencapaian. — Jim Rohn",
+  "Orang kaya membeli aset, orang miskin membeli barang, orang kelas menengah membeli liabilitas. — Robert Kiyosaki",
+  "Harga dari disiplin jauh lebih murah daripada harga dari penyesalan.",
+  "Setiap rupiah yang kamu hemat hari ini adalah rupiah yang bekerja untukmu di masa depan.",
+  "Kesuksesan finansial bukan tentang seberapa banyak kamu menghasilkan, tapi seberapa banyak yang kamu simpan.",
+  "Hidup bukan tentang menunggu badai berlalu, tapi tentang belajar menari di tengah hujan. — Vivian Greene",
+  "Kamu lebih berani daripada yang kamu percaya, lebih kuat daripada yang kamu kira. — A.A. Milne",
+  "Satu-satunya cara untuk melakukan pekerjaan hebat adalah mencintai apa yang kamu lakukan. — Steve Jobs",
+  "Masa depan adalah milik mereka yang percaya pada keindahan impian mereka. — Eleanor Roosevelt",
+  "Tidak ada lift menuju kesuksesan. Kamu harus naik lewat tangga. — Joe Girard",
+  "Jika kamu ingin hidup bahagia, ikat hidupmu pada tujuan, bukan pada orang atau benda. — Albert Einstein",
+  "Keberhasilan bukanlah kunci kebahagiaan. Kebahagiaanlah kunci keberhasilan. — Albert Schweitzer",
+  "Lakukan apa yang kamu bisa, dengan apa yang kamu punya, di mana kamu berada. — Theodore Roosevelt",
+  "Hidup adalah 10% apa yang terjadi padamu dan 90% bagaimana kamu menyikapinya. — Charles R. Swindoll",
+  "Jangan menunggu kesempatan, ciptakan kesempatan. — George Bernard Shaw",
+  "Cara terbaik memprediksi masa depan adalah dengan menciptakannya. — Peter Drucker",
+  "Kamu tidak pernah terlalu tua untuk menetapkan tujuan baru atau bermimpi mimpi baru. — C.S. Lewis",
+  "Rahasia untuk maju adalah memulai. — Mark Twain",
+  "Kebahagiaan bukanlah sesuatu yang siap kamu buat. Kebahagiaan datang dari tindakanmu sendiri. — Dalai Lama",
+  "Pendidikan adalah senjata paling ampuh yang bisa kamu gunakan untuk mengubah dunia. — Nelson Mandela",
+  "Jangan takut untuk menyerah pada hal yang baik demi hal yang luar biasa. — John D. Rockefeller",
+  "Investasi dalam pengetahuan selalu membayar bunga terbaik. — Benjamin Franklin",
+  "Kesederhanaan adalah kekayaan tertinggi. — Plato",
+  "Bukan seberapa banyak yang kamu miliki, tapi seberapa banyak yang kamu nikmati.",
+  "Mulailah dari mana kamu berada. Gunakan apa yang kamu punya. Lakukan apa yang kamu bisa. — Arthur Ashe",
+  "Sukses adalah kemampuan untuk beralih dari satu kegagalan ke kegagalan lain tanpa kehilangan antusiasme. — Winston Churchill",
+  "Hidup bukan tentang menemukan dirimu, tapi tentang menciptakan dirimu. — George Bernard Shaw",
+  "Tindakan adalah fondasi dasar kesuksesan. — Pablo Picasso",
+  "Jika kamu tidak merencanakan hidupmu, orang lain akan merencanakannya untukmu. — Jim Rohn",
+  "Kamu adalah rata-rata dari lima orang yang paling sering kamu habiskan waktu bersamamu. — Jim Rohn",
+  "Kebiasaan kecil yang konsisten mengalahkan tindakan besar yang jarang dilakukan.",
+  "Jangan menunggu motivasi datang. Mulailah, dan motivasi akan menyusul.",
+  "Setiap hari adalah kesempatan baru untuk menjadi versi terbaik dari dirimu.",
+  "Uang bukan segalanya, tapi segalanya butuh uang. Kelola dengan bijak.",
+  "Kebebasan finansial adalah ketika kamu tidak perlu bekerja untuk uang, tapi uang bekerja untukmu.",
+  "Jangan iri pada kesuksesan orang lain. Mereka juga pernah berada di titik nol.",
+  "Tabunganmu adalah tentara yang siap berperang melawan kejutan hidup.",
+  "Investasi terbaik adalah melunasi utangmu terlebih dahulu.",
+  "Jangan beli barang karena diskon, beli karena kamu butuh.",
+  "Gaya hidup harus mengikuti penghasilan, bukan sebaliknya.",
+  "Dana darurat adalah bantal yang menyelamatkanmu saat jatuh.",
+  "Belajar mengelola uang adalah keterampilan hidup yang wajib dikuasai.",
+  "Kamu tidak perlu kaya untuk mulai berinvestasi, kamu perlu mulai berinvestasi untuk kaya.",
+  "Jangan takut gagal, takutlah tidak mencoba.",
+  "Waktu adalah aset paling berharga yang tidak bisa kamu beli kembali.",
+  "Kesehatan adalah kekayaan yang sesungguhnya.",
+  "Keluarga adalah investasi yang tidak ternilai harganya.",
+  "Ilmu tanpa amal seperti pohon tanpa buah.",
+  "Jangan menunda pekerjaan baik, karena kesempatan tidak menunggu.",
+  "Berbuat baiklah tanpa mengharap balasan, karena kebaikan akan kembali dengan cara yang tak terduga.",
+  "Sabar adalah kunci dari segala kesuksesan.",
+  "Jangan bandingkan hidupmu dengan orang lain. Setiap orang punya jalannya sendiri.",
+  "Syukuri apa yang kamu miliki, maka kamu akan diberi lebih banyak.",
+  "Hidup sederhana adalah seni yang jarang dikuasai orang kaya.",
+  "Jangan pernah meremehkan kekuatan doa dan usaha.",
+  "Kegagalan hari ini adalah pelajaran untuk kesuksesan esok.",
+  "Jadilah orang yang terus belajar, karena dunia terus berubah.",
+  "Bersikap baiklah pada dirimu sendiri. Kamu sudah berjuang sejauh ini.",
+  "Istirahat bukan berarti menyerah, tapi mengisi ulang tenaga.",
+  "Jangan lupa bersyukur di setiap langkah, sekecil apa pun.",
+  "Mimpi besar dimulai dari langkah kecil.",
+  "Konsistensi mengalahkan bakat yang tidak terlatih.",
+  "Jangan takut bermimpi besar, takutlah tidak mencoba.",
+  "Setiap ahli pernah menjadi pemula.",
+  "Kesempatan tidak datang dua kali, tapi bisa diciptakan.",
+  "Jangan biarkan rasa takut menghentikan langkahmu.",
+  "Berani mengambil risiko adalah awal dari kesuksesan.",
+  "Kegagalan adalah guru terbaik jika kita mau belajar.",
+  "Hidup ini singkat, jangan habiskan waktu untuk hal yang tidak berarti.",
+  "Cinta pada pekerjaan adalah kunci kebahagiaan.",
+  "Jangan lupa bahagia, karena bahagia adalah tujuan hidup.",
+  "Kesehatan mental sama pentingnya dengan kesehatan fisik.",
+  "Jangan ragu untuk meminta bantuan saat kamu membutuhkannya.",
+  "Kamu tidak harus sempurna untuk memulai.",
+  "Mulailah dari sekarang, karena 'nanti' tidak pernah datang.",
+  "Setiap rupiah yang kamu kelola dengan baik adalah investasi untuk masa depanmu.",
+  "Jangan biarkan gaya hidup orang lain menentukan gaya hidupmu.",
+  "Belajarlah berhemat tanpa menjadi pelit.",
+  "Bersikap dermawanlah, karena rezeki tidak akan berkurang karena sedekah.",
+  "Jangan lupa zakat, karena di dalam harta kita ada hak orang lain.",
+  "Kejujuran adalah modal terbesar dalam berbisnis.",
+  "Jangan pernah berhenti belajar tentang keuangan.",
+  "Investasi emas, properti, atau saham — pilih yang sesuai profil risikomu.",
+  "Jangan taruh semua telur dalam satu kerangjang.",
+  "Diversifikasi adalah kunci investasi yang aman.",
+  "Jangan berutang untuk hal konsumtif.",
+  "Utang produktif boleh, utang konsumtif hindari.",
+  "Catat setiap pengeluaranmu, maka kamu akan sadar ke mana uangmu pergi.",
+  "Anggaran adalah peta menuju kebebasan finansial.",
+  "Jangan menabung setelah belanja, belanjalah setelah menabung.",
+  "Sisihkan 10% penghasilanmu untuk ditabung setiap bulan.",
+  "Dana pensiun harus direncanakan sejak dini.",
+  "Asuransi adalah proteksi, bukan investasi.",
+  "Jangan lupa bayar pajak, itu kewajiban warga negara.",
+  "Kebebasan finansial bukan berarti kaya raya, tapi cukup dan tenang.",
+  "Kaya bukan berarti banyak uang, tapi banyak pilihan.",
+  "Jangan ukur kesuksesan dari jumlah followers, tapi dari kualitas hidupmu.",
+  "Media sosial adalah highlight reel, bukan realita.",
+  "Jangan iri pada hidup orang lain, fokus pada hidupmu sendiri.",
+  "Kamu tidak perlu validasi orang lain untuk bahagia.",
+  "Hidup sesuai kemampuan adalah bentuk kebijaksanaan.",
+  "Jangan beli barang hanya karena FOMO.",
+  "Diskon bukan alasan untuk membeli barang yang tidak kamu butuhkan.",
+  "Barang branded tidak menjamin kebahagiaan.",
+  "Kebahagiaan datang dari pengalaman, bukan barang.",
+  "Luangkan waktu untuk keluarga, karena uang bisa dicari, waktu tidak.",
+  "Jangan lupa olahraga, kesehatan adalah investasi jangka panjang.",
+  "Tidur cukup, karena kesehatan mental dimulai dari tidur yang cukup.",
+  "Jangan lupa bersosialisasi, manusia adalah makhluk sosial.",
+  "Jangan lupa berdoa, karena usaha tanpa doa seperti pohon tanpa akar.",
+  "Syukur adalah kunci kebahagiaan.",
+  "Jangan membandingkan dirimu dengan orang lain, bandingkan dengan dirimu kemarin.",
+  "Progres kecil tetap progres. Rayakan setiap pencapaian.",
+  "Jangan takut memulai dari nol, karena dari nol kita belajar banyak hal.",
+  "Kegagalan adalah awal dari kesuksesan jika kita mau belajar.",
+  "Jangan biarkan masa lalu menghantui masa depanmu.",
+  "Maafkan dirimu sendiri atas kesalahan masa lalu.",
+  "Hidup ini adalah perjalanan, bukan perlombaan.",
+  "Nikmati prosesnya, bukan hanya hasilnya.",
+  "Jangan lupa tersenyum, karena senyum adalah obat termurah.",
+  "Berbuat baiklah pada siapa pun, karena kebaikan akan kembali.",
+  "Jangan lupa mendengarkan, karena mendengarkan adalah bentuk kasih sayang.",
+  "Jangan lupa berterima kasih, karena itu adalah bentuk syukur.",
+  "Jangan lupa meminta maaf jika salah, karena itu adalah bentuk kedewasaan.",
+  "Jangan lupa memaafkan, karena itu adalah bentuk kebebasan.",
+  "Jangan lupa berbagi, karena berbagi adalah bentuk kebahagiaan.",
+  "Jangan lupa belajar, karena belajar adalah bentuk investasi.",
+  "Jangan lupa bermimpi, karena mimpi adalah awal dari kenyataan.",
+  "Jangan lupa berusaha, karena usaha adalah kunci kesuksesan.",
+  "Jangan lupa berdoa, karena doa adalah kekuatan.",
+  "Jangan lupa bersyukur, karena syukur adalah kunci kebahagiaan.",
+  "Uang bisa membeli rumah, tapi tidak bisa membeli keluarga.",
+  "Uang bisa membeli jam, tapi tidak bisa membeli waktu.",
+  "Uang bisa membeli buku, tapi tidak bisa membeli ilmu.",
+  "Uang bisa membeli obat, tapi tidak bisa membeli kesehatan.",
+  "Uang bisa membeli jabatan, tapi tidak bisa membeli hormat.",
+  "Uang bisa membeli teman, tapi tidak bisa membeli sahabat.",
+  "Uang bisa membeli kemewahan, tapi tidak bisa membeli kebahagiaan.",
+  "Jadi, jangan hanya mengejar uang. Kejar juga kebahagiaan, kesehatan, dan ketenangan.",
+  "Hidup seimbang adalah kunci kebahagiaan sejati.",
+  "Kepemimpinan adalah tentang membuat orang lain lebih baik. — Jack Welch",
+  "Manajemen adalah melakukan hal yang benar; kepemimpinan adalah melakukan hal yang benar. — Peter Drucker",
+  "Jangan pernah meremehkan kekuatan perubahan kecil yang dilakukan secara konsisten.",
+  "Orang sukses bangun pagi, orang gagal tidur larut.",
+  "Kamu tidak akan pernah tahu hasilnya jika tidak mencoba.",
+  "Keberanian adalah melanjutkan meski rasa takut ada.",
+  "Jangan biarkan orang lain menentukan nilai dirimu.",
+  "Hidup adalah pilihan. Pilih untuk bahagia.",
+  "Setiap masalah pasti ada solusinya. Jangan menyerah.",
+  "Kesuksesan adalah hasil dari persiapan, kerja keras, dan belajar dari kegagalan.",
+  "Kamu berharga, jangan pernah meragukan itu.",
+  "Jangan lupa untuk bermimpi besar, karena mimpi adalah awal dari kenyataan.",
+  "Jangan lupa untuk berusaha, karena usaha adalah kunci kesuksesan.",
+  "Jangan lupa untuk berdoa, karena doa adalah kekuatan.",
+  "Jangan lupa untuk bersyukur, karena syukur adalah kunci kebahagiaan.",
+  "Jangan lupa untuk berbagi, karena berbagi adalah kebahagiaan.",
+  "Jangan lupa untuk memaafkan, karena memaafkan adalah kebebasan.",
+  "Jangan lupa untuk meminta maaf, karena meminta maaf adalah kedewasaan.",
+  "Jangan lupa untuk berterima kasih, karena berterima kasih adalah syukur.",
+  "Jangan lupa untuk mendengarkan, karena mendengarkan adalah kasih sayang.",
+  "Jangan lupa untuk tersenyum, karena senyum adalah obat termurah."
+];
+
+function renderMotivasi() {
+  const random = MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)];
+  document.getElementById('motivasiText').textContent = random;
+}
+function newMotivasi() { renderMotivasi(); }
+function copyMotivasi() {
+  const text = document.getElementById('motivasiText').textContent;
+  navigator.clipboard.writeText(text).then(() => alert('Motivasi disalin! 📋'));
+}
+
+/* ============================================================
+   AI KNOWLEDGE BASE ADMIN
+============================================================ */
+const AI_KB = [
+  { keywords:['halo','hai','hi','hello','pagi','siang','sore','malam','assalamualaikum'], answer:"Halo Admin! 👋 Saya **AI Satria**. Ada kabar apa hari ini? Saya bisa bantu soal **keuangan**, **motivasi**, **data user**, atau **pertanyaan umum**." },
+  { keywords:['siapa kamu','kamu siapa','nama kamu'], answer:"Saya **AI Satria** 🤖 — asisten cerdas di Admin Panel KeuanganKu." },
+  { keywords:['apa kabar','kabar'], answer:"Saya baik! 😊 Ada kabar apa hari ini?" },
+  { keywords:['terima kasih','makasih','thanks'], answer:"Sama-sama! 😊" },
+  { keywords:['ibukota indonesia','ibu kota indonesia'], answer:"Ibu kota Indonesia adalah **Jakarta**, sedang pindah ke **IKN** di Kalimantan Timur. 🏙️" },
+  { keywords:['presiden indonesia','siapa presiden'], answer:"Presiden Indonesia saat ini (2024–2029): **Prabowo Subianto**, wakil **Gibran Rakabuming Raka**. 🇮🇩" },
+  { keywords:['apa itu ai','kecerdasan buatan'], answer:"**AI** adalah teknologi yang memungkinkan mesin meniru kemampuan manusia. 🤖" },
+  { keywords:['apa itu inflasi','inflasi'], answer:"**Inflasi** adalah kenaikan harga barang/jasa secara umum. Uangmu makin berkurang daya belinya. 📈" },
+  { keywords:['apa itu investasi','investasi'], answer:"**Investasi** adalah menempatkan uang/aset untuk mendapat keuntungan di masa depan. 💰" },
+  { keywords:['apa itu saham','saham'], answer:"**Saham** adalah bukti kepemilikan sebagian perusahaan. 📊" },
+  { keywords:['apa itu dana darurat','dana darurat'], answer:"**Dana darurat** adalah tabungan untuk kejadian tak terduga, idealnya 3–6x pengeluaran bulanan. 🛡️" },
+  { keywords:['cara menabung','menabung'], answer:"Cara menabung efektif:\n1. **Sisihkan di awal**.\n2. **Targetkan 10–20%** penghasilan.\n3. **Pisahkan rekening**.\n4. **Otomatiskan** transfer.\n5. **Catat pengeluaran**. 💰" },
+  { keywords:['cara investasi','investasi pemula'], answer:"Mulai investasi pemula:\n1. **Dana darurat** dulu.\n2. **Lunasi utang** berbunga tinggi.\n3. **Tentukan profil risiko**.\n4. **Reksa dana pasar uang**.\n5. **Diversifikasi**.\n6. **Jangka panjang**. 📈" },
+  { keywords:['cara keluar dari utang','bebas utang'], answer:"Strategi bebas utang:\n1. **Catat semua utang**.\n2. **Prioritaskan bunga tertinggi**.\n3. **Alokasikan dana ekstra**.\n4. **Hindari utang baru**.\n5. **Konsisten**. 💪" },
+  { keywords:['kesehatan','hidup sehat'], answer:"Tips hidup sehat:\n1. **Olahraga** 30 menit/hari.\n2. **Makan bergizi**.\n3. **Tidur cukup** 7–8 jam.\n4. **Minum air putih**.\n5. **Kelola stres**. 💪" },
+  { keywords:['cara belajar','belajar efektif'], answer:"Tips belajar efektif:\n1. **Pomodoro**.\n2. **Active recall**.\n3. **Spaced repetition**.\n4. **Feynman technique**.\n5. **Tidur cukup**. 📚" },
+  { keywords:['apa itu zakat','zakat'], answer:"**Zakat** adalah harta wajib yang dikeluarkan umat Muslim untuk 8 asnaf. 🤲" },
+  { keywords:['apa itu sedekah','sedekah'], answer:"**Sedekah** adalah pemberian sukarela; tidak mengurangi rezeki. 🤲" },
+  { keywords:['apa itu puasa','puasa'], answer:"**Puasa** adalah menahan diri dari makan/minum dari fajar hingga maghrib. 🌙" },
+  { keywords:['apa itu sholat','sholat'], answer:"**Sholat** adalah ibadah wajib umat Muslim 5 kali sehari. 🕌" },
+  { keywords:['apa itu sabar','sabar'], answer:"**Sabar** adalah menahan diri dari keluh kesah saat menghadapi ujian. 🤲" },
+  { keywords:['apa itu syukur','syukur'], answer:"**Syukur** adalah berterima kasih atas nikmat Allah. 🤲" },
+  { keywords:['apa itu rezeki','rezeki'], answer:"**Rezeki** adalah karunia Allah, tidak hanya uang tapi juga kesehatan & ketenangan. 🤲" }
+];
+
+/* ============================================================
+   QUICK REPLIES
+============================================================ */
+const QUICK_REPLIES = {
+  umum: ['Apa itu AI?', 'Cara belajar efektif', 'Tips hidup sehat', 'Cara mengatasi stres', 'Apa itu inflasi?'],
+  keuangan: ['Cara menabung', 'Cara investasi pemula', 'Cara bebas utang', 'Apa itu dana darurat?', 'Analisis keuangan'],
+  motivasi: ['Beri motivasi', 'Kata bijak hari ini', 'Motivasi kerja', 'Motivasi belajar', 'Motivasi hidup']
+};
+
+/* ============================================================
+   DRAWER MENU ADMIN
+============================================================ */
+function openDrawer() {
+  document.getElementById('drawer').classList.add('active');
+  document.getElementById('drawerOverlay').classList.add('active');
+}
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('active');
+  document.getElementById('drawerOverlay').classList.remove('active');
+}
+function drawerAction(action) {
+  closeDrawer();
+  if (action === 'chat') { if (!adminAiOpen) toggleAIChat(); return; }
+  if (action === 'spotify') { toggleMusic(); return; }
+  if (action === 'tampilan') { alert('🎨 Fitur Tampilan akan segera hadir!'); return; }
+  if (action === 'riwayat') { openActivityModal(); return; }
+  if (action === 'password') { openPwModal(); return; }
+  if (action === 'logout') { logoutAdmin(); return; }
+}
+
+/* ============================================================
+   GANTI PASSWORD ADMIN
+============================================================ */
+function openPwModal() { document.getElementById('pwOverlay').style.display = 'flex'; }
+function closePwModal() {
+  document.getElementById('pwOverlay').style.display = 'none';
+  document.getElementById('oldAdminPass').value = '';
+  document.getElementById('newAdminPass').value = '';
+  document.getElementById('confirmAdminPass').value = '';
+}
+function changeAdminPassword() {
+  const oldP = document.getElementById('oldAdminPass').value;
+  const newP = document.getElementById('newAdminPass').value;
+  const conf = document.getElementById('confirmAdminPass').value;
+  if (!oldP || !newP || !conf) return alert('Semua kolom wajib diisi!');
+  if (oldP !== ADMIN_PASS) return alert('Password lama salah!');
+  if (newP.length < 4) return alert('Password baru minimal 4 karakter!');
+  if (newP !== conf) return alert('Konfirmasi password tidak cocok!');
+  ADMIN_PASS = newP;
+  localStorage.setItem('keuanganku_admin_pass', newP);
+  logAdminActivity('Password admin berhasil diubah');
+  alert('✅ Password admin berhasil diubah!');
+  closePwModal();
+}
+
+/* ============================================================
+   RIWAYAT AKTIVITAS ADMIN
+============================================================ */
+function openActivityModal() {
+  const list = document.getElementById('activityList');
+  if (adminActivities.length === 0) {
+    list.innerHTML = '<div class="empty-state">Belum ada aktivitas admin.</div>';
+  } else {
+    list.innerHTML = adminActivities.map(a => `
+      <div style="padding:10px 12px; border-radius:10px; background:rgba(6,16,26,.7); border-left:3px solid #38bdf8;">
+        <div style="font-size:.8rem; font-weight:700;">${escapeHtml(a.text)}</div>
+        <div style="font-size:.66rem; color:#94a3b8;">${a.date}</div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('activityOverlay').style.display = 'flex';
+}
+function closeActivityModal() { document.getElementById('activityOverlay').style.display = 'none'; }
+
+/* ============================================================
+   LOGIN ADMIN
+============================================================ */
+const ADMIN_USER = 'bagas';
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const remember = document.getElementById('rememberAdmin').checked;
+  const err = document.getElementById('loginError');
+
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    err.classList.remove('show');
+    if (remember) {
+      localStorage.setItem('keuanganku_remember_admin', u);
+      localStorage.setItem('keuanganku_admin_logged', '1');
+    } else {
+      localStorage.removeItem('keuanganku_remember_admin');
+      localStorage.removeItem('keuanganku_admin_logged');
+    }
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').classList.add('active');
+    initAdmin();
+    logAdminActivity('Login admin berhasil');
+  } else {
+    err.classList.add('show');
+  }
+}
+
+function logoutAdmin() {
+  logAdminActivity('Logout admin');
+  localStorage.removeItem('keuanganku_admin_logged');
+  stopMusic();
+  closeDrawer();
+  document.getElementById('dashboard').classList.remove('active');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+}
+
+/* ============================================================
+   RENDER USER — EMAIL & PASSWORD (BISA DIKONTROL)
+============================================================ */
+function renderUsers() {
+  const tbody = document.getElementById('userTableBody');
+  const emails = Object.keys(users);
+
+  if (emails.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748b; padding:24px;">Belum ada pengguna</td></tr>';
+  } else {
+    tbody.innerHTML = emails.map(email => {
+      const u = users[email];
+      const passKey = btoa(unescape(encodeURIComponent(email)));
+      return `<tr>
+        <td><strong>${escapeHtml(u.name)}</strong></td>
+        <td><code style="color:#38bdf8;">${escapeHtml(email)}</code></td>
+        <td>
+          <div class="pass-cell">
+            <span class="pass-value" id="pass-${passKey}" data-pass="${escapeHtml(u.pass)}">••••••••</span>
+            <button class="eye-btn" onclick="togglePass('${passKey}')" title="Lihat password">👁️</button>
+          </div>
+        </td>
+        <td style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-danger" onclick="deleteUser('${escapeHtml(email)}')">Hapus</button>
+          <button class="btn btn-primary btn-sm" onclick="editUser('${escapeHtml(email)}')">Edit</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const select = document.getElementById('userSelect');
+  if (select) {
+    const currentVal = select.value;
+    select.innerHTML = '<option value="">-- Pilih Pengguna --</option>' +
+      emails.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(users[e].name)} (${escapeHtml(e)})</option>`).join('');
+    if (currentVal && users[currentVal]) select.value = currentVal;
+  }
+}
+
+function togglePass(key) {
+  const el = document.getElementById('pass-' + key);
+  if (!el) return;
+  const realPass = el.dataset.pass;
+  if (el.textContent === '••••••••') {
+    el.textContent = realPass;
+    el.style.color = '#f59e0b';
+  } else {
+    el.textContent = '••••••••';
+    el.style.color = '#e2e8f0';
+  }
+}
+
+function addUser() {
+  const name = document.getElementById('newUserName').value.trim();
+  const email = document.getElementById('newUserEmail').value.trim();
+  const pass = document.getElementById('newUserPass').value;
+
+  if (!name || !email || !pass) return alert('Nama, email, dan password wajib diisi!');
+  if (users[email]) return alert('Email sudah terdaftar!');
+
+  users[email] = { name, pass };
+  localStorage.setItem('keuanganku_users', JSON.stringify(users));
+  logAdminActivity('Tambah pengguna: ' + email);
+  document.getElementById('newUserName').value = '';
+  document.getElementById('newUserEmail').value = '';
+  document.getElementById('newUserPass').value = '';
+  renderUsers();
+  renderStats();
+}
+
+function editUser(email) {
+  const u = users[email];
+  if (!u) return;
+  const newName = prompt('Nama baru:', u.name);
+  if (newName === null) return;
+  const newPass = prompt('Password baru:', u.pass);
+  if (newPass === null) return;
+  users[email] = { name: newName.trim() || u.name, pass: newPass.trim() || u.pass };
+  localStorage.setItem('keuanganku_users', JSON.stringify(users));
+  logAdminActivity('Edit pengguna: ' + email);
+  renderUsers();
+}
+
+function deleteUser(email) {
+  if (!confirm('Hapus pengguna ' + email + '?')) return;
+  delete users[email];
+  localStorage.setItem('keuanganku_users', JSON.stringify(users));
+  localStorage.removeItem('keuanganku_tx_' + email);
+  localStorage.removeItem('keuanganku_debt_' + email);
+  localStorage.removeItem('keuanganku_inst_' + email);
+  localStorage.removeItem('keuanganku_sav_' + email);
+  localStorage.removeItem('keuanganku_chat_' + email);
+  localStorage.removeItem('keuanganku_activity_' + email);
+  logAdminActivity('Hapus pengguna: ' + email);
+  renderUsers();
+  renderStats();
+  renderSelectedUserData();
+}
+
+/* ============================================================
+   AKSES DATA USER
+============================================================ */
+let currentDetailTab = 'tx';
+
+function setUserDetailTab(tab) {
+  currentDetailTab = tab;
+  document.querySelectorAll('.ud-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('udTx').classList.toggle('active', tab === 'tx');
+  document.getElementById('udDebt').classList.toggle('active', tab === 'debt');
+  document.getElementById('udInst').classList.toggle('active', tab === 'inst');
+  document.getElementById('udSav').classList.toggle('active', tab === 'sav');
+  document.getElementById('udAct').classList.toggle('active', tab === 'act');
+}
+
+function renderSelectedUserData() {
+  const select = document.getElementById('userSelect');
+  const email = select ? select.value : '';
+  const udTx = document.getElementById('udTx');
+  const udDebt = document.getElementById('udDebt');
+  const udInst = document.getElementById('udInst');
+  const udSav = document.getElementById('udSav');
+  const udAct = document.getElementById('udAct');
+
+  if (!email || !users[email]) {
+    udTx.innerHTML = '<div class="empty-state">Pilih pengguna untuk melihat transaksi.</div>';
+    udDebt.innerHTML = '<div class="empty-state">Pilih pengguna untuk melihat tunggakan.</div>';
+    udInst.innerHTML = '<div class="empty-state">Pilih pengguna untuk melihat cicilan.</div>';
+    udSav.innerHTML = '<div class="empty-state">Pilih pengguna untuk melihat tabungan.</div>';
+    udAct.innerHTML = '<div class="empty-state">Pilih pengguna untuk melihat aktivitas.</div>';
+    return;
+  }
+
+  const tx = JSON.parse(localStorage.getItem('keuanganku_tx_' + email) || '[]');
+  const debts = JSON.parse(localStorage.getItem('keuanganku_debt_' + email) || '[]');
+  const inst = JSON.parse(localStorage.getItem('keuanganku_inst_' + email) || '[]');
+  const sav = JSON.parse(localStorage.getItem('keuanganku_sav_' + email) || '[]');
+  const act = JSON.parse(localStorage.getItem('keuanganku_activity_' + email) || '[]');
+
+  // TRANSAKSI
+  if (tx.length === 0) {
+    udTx.innerHTML = '<div class="empty-state">Belum ada transaksi.</div>';
+  } else {
+    udTx.innerHTML = tx.map(t => `
+      <div class="detail-item ${t.type}">
+        <div class="detail-info">
+          <div class="detail-name">${escapeHtml(t.desc)}</div>
+          <div class="detail-meta">${t.date}</div>
+        </div>
+        <div class="detail-amount ${t.type}">${t.type === 'income' ? '+' : '-'} ${formatRupiah(t.amount)}</div>
+      </div>
+    `).join('');
+  }
+
+  // TUNGGAKAN
+  if (debts.length === 0) {
+    udDebt.innerHTML = '<div class="empty-state">Belum ada tunggakan.</div>';
+  } else {
+    udDebt.innerHTML = debts.map(d => `
+      <div class="detail-item debt" style="${d.paid ? 'opacity:.6;' : ''}">
+        <div class="detail-info">
+          <div class="detail-name">${escapeHtml(d.name)} ${d.paid ? '✅' : ''}</div>
+          <div class="detail-meta">Jatuh tempo: ${d.date}</div>
+        </div>
+        <div class="detail-amount debt">${formatRupiah(d.amount)}</div>
+      </div>
+    `).join('');
+  }
+
+  // CICILAN
+  if (inst.length === 0) {
+    udInst.innerHTML = '<div class="empty-state">Belum ada cicilan.</div>';
+  } else {
+    udInst.innerHTML = inst.map(i => {
+      const pct = Math.min(100, (i.paid / i.total * 100));
+      const done = pct >= 100;
+      return `
+        <div class="detail-item inst">
+          <div class="detail-info">
+            <div class="detail-name">${escapeHtml(i.name)} ${done ? '✅' : ''}</div>
+            <div class="detail-meta">Bayar/bulan: ${formatRupiah(i.monthly)} • Sisa: ${formatRupiah(Math.max(0, i.total - i.paid))}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="progress-bar"><div class="progress-fill ${done ? 'done' : ''}" style="width:${pct}%"></div></div>
+            <div class="detail-amount inst">${formatRupiah(i.paid)} / ${formatRupiah(i.total)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // TABUNGAN
+  if (sav.length === 0) {
+    udSav.innerHTML = '<div class="empty-state">Belum ada tabungan.</div>';
+  } else {
+    udSav.innerHTML = sav.map(s => {
+      const pct = Math.min(100, (s.current / s.target * 100));
+      const done = pct >= 100;
+      return `
+        <div class="detail-item sav">
+          <div class="detail-info">
+            <div class="detail-name">${escapeHtml(s.name)} ${done ? '🎉' : ''}</div>
+            <div class="detail-meta">Target: ${formatRupiah(s.target)}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="progress-bar"><div class="progress-fill ${done ? 'done' : ''}" style="width:${pct}%"></div></div>
+            <div class="detail-amount sav">${formatRupiah(s.current)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // AKTIVITAS
+  if (act.length === 0) {
+    udAct.innerHTML = '<div class="empty-state">Belum ada aktivitas.</div>';
+  } else {
+    udAct.innerHTML = act.map(a => `
+      <div class="detail-item act">
+        <div class="detail-info">
+          <div class="detail-name">${escapeHtml(a.text)}</div>
+          <div class="detail-meta">${a.date}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+/* ============================================================
+   STATISTIK
+============================================================ */
+function renderStats() {
+  const emails = Object.keys(users);
+  document.getElementById('statUsers').textContent = emails.length;
+
+  let totalTx = 0, totalIncome = 0, totalExpense = 0;
+  emails.forEach(email => {
+    const tx = JSON.parse(localStorage.getItem('keuanganku_tx_' + email) || '[]');
+    totalTx += tx.length;
+    tx.forEach(t => {
+      if (t.type === 'income') totalIncome += t.amount;
+      else totalExpense += t.amount;
+    });
+  });
+
+  document.getElementById('statTx').textContent = totalTx;
+  document.getElementById('statIncome').textContent = formatRupiah(totalIncome);
+  document.getElementById('statExpense').textContent = formatRupiah(totalExpense);
+}
+
+function formatRupiah(n) { return 'Rp ' + n.toLocaleString('id-ID'); }
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+/* ============================================================
+   AI FAB — DRAG + CLICK
+============================================================ */
+function initFabDrag() {
+  const fab = document.getElementById('aiFab');
+  if (!fab) return;
+  const saved = localStorage.getItem('keuanganku_admin_fab_pos');
+  if (saved) {
+    try {
+      const pos = JSON.parse(saved);
+      fab.style.left = pos.x + 'px';
+      fab.style.top = pos.y + 'px';
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+    } catch(e) {}
+  }
+  let isDragging = false, moved = false;
+  let startX = 0, startY = 0, offsetX = 0, offsetY = 0;
+
+  fab.addEventListener('pointerdown', (e) => {
+    if (e.target.classList.contains('badge')) return;
+    isDragging = true; moved = false;
+    startX = e.clientX; startY = e.clientY;
+    const rect = fab.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    fab.classList.add('dragging');
+    try { fab.setPointerCapture(e.pointerId); } catch(err) {}
+  });
+  fab.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    moved = true;
+    let newX = Math.max(0, Math.min(window.innerWidth - 60, e.clientX - offsetX));
+    let newY = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - offsetY));
+    fab.style.left = newX + 'px';
+    fab.style.top = newY + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+  });
+  fab.addEventListener('pointerup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    fab.classList.remove('dragging');
+    try { fab.releasePointerCapture(e.pointerId); } catch(err) {}
+    if (moved) {
+      const rect = fab.getBoundingClientRect();
+      localStorage.setItem('keuanganku_admin_fab_pos', JSON.stringify({ x: rect.left, y: rect.top }));
+      positionAdminChatPanel();
+    } else {
+      toggleAIChat();
+    }
+  });
+  fab.addEventListener('pointercancel', () => {
+    isDragging = false; moved = false;
+    fab.classList.remove('dragging');
+  });
+}
+
+function positionAdminChatPanel() {
+  const panel = document.getElementById('aiChatPanel');
+  const fab = document.getElementById('aiFab');
+  if (!panel || !fab) return;
+  const rect = fab.getBoundingClientRect();
+  const panelW = 350, panelH = 470;
+  let right = window.innerWidth - rect.right;
+  let bottom = window.innerHeight - rect.top + 12;
+  panel.style.right = Math.max(10, Math.min(window.innerWidth - panelW - 10, right)) + 'px';
+  panel.style.bottom = Math.max(10, Math.min(window.innerHeight - panelH - 10, bottom)) + 'px';
+  panel.style.left = 'auto';
+  panel.style.top = 'auto';
+}
+
+let adminAiOpen = false;
+function toggleAIChat() {
+  adminAiOpen = !adminAiOpen;
+  const panel = document.getElementById('aiChatPanel');
+  const badge = document.getElementById('aiBadge');
+  if (adminAiOpen) {
+    panel.classList.add('active');
+    if (badge) badge.style.display = 'none';
+    positionAdminChatPanel();
+    if (chatHistory.length === 0) {
+      addAIMessage("Halo Admin! 👋 Saya **AI Satria**. Ada kabar apa hari ini? Saya bisa jawab **pertanyaan umum**, **keuangan**, **motivasi**, & **analisis data user**. Coba tanya apa saja!");
+    }
+    renderChat();
+  } else {
+    panel.classList.remove('active');
+  }
+}
+function closeAIChat() {
+  adminAiOpen = false;
+  document.getElementById('aiChatPanel').classList.remove('active');
+}
+
+/* ============================================================
+   AI CHAT ADMIN
+============================================================ */
+function setAIMode(mode) {
+  aiMode = mode;
+  document.querySelectorAll('.ai-mode').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  renderQuickReplies();
+}
+function renderQuickReplies() {
+  const container = document.getElementById('quickReplies');
+  const replies = QUICK_REPLIES[aiMode] || [];
+  container.innerHTML = replies.map(r =>
+    `<span class="ai-quick-reply" onclick="quickReply('${escapeHtml(r)}')">${escapeHtml(r)}</span>`
+  ).join('');
+}
+function quickReply(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+function addAIMessage(text, save = true) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai';
+  div.innerHTML = `<span class="ai-name">🤖 AI Satria Admin</span>${formatMarkdown(text)}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (save) { chatHistory.push({ role:'ai', text }); saveChat(); }
+}
+function addUserMessage(text, save = true) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'ai-msg user';
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (save) { chatHistory.push({ role:'user', text }); saveChat(); }
+}
+function saveChat() {
+  localStorage.setItem('keuanganku_admin_chat', JSON.stringify(chatHistory.slice(-50)));
+}
+function renderChat() {
+  const box = document.getElementById('chatBox');
+  if (!box) return;
+  box.innerHTML = '';
+  chatHistory.forEach(m => {
+    if (m.role === 'user') {
+      const div = document.createElement('div');
+      div.className = 'ai-msg user';
+      div.textContent = m.text;
+      box.appendChild(div);
+    } else {
+      const div = document.createElement('div');
+      div.className = 'ai-msg ai';
+      div.innerHTML = `<span class="ai-name">🤖 AI Satria Admin</span>${formatMarkdown(m.text)}`;
+      box.appendChild(div);
+    }
+  });
+  box.scrollTop = box.scrollHeight;
+}
+function formatMarkdown(text) {
+  return text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+}
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addUserMessage(text);
+  input.value = '';
+  setTimeout(() => {
+    const reply = generateAIReply(text);
+    addAIMessage(reply);
+  }, 500);
+}
+
+/* AI ENGINE ADMIN */
+function generateAIReply(text) {
+  const lower = text.toLowerCase().trim();
+  if (/^(analisis|analisa|cek|lihat)\s*(keuangan|uang|finansial|dompet|user)/.test(lower)) return analisisKeuangan();
+  if (/^(motivasi|semangat|inspirasi|kata bijak|kata mutiara|quote)/.test(lower)) {
+    return "✨ " + MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)] + "\n\nMau motivasi lagi? Ketik 'motivasi' ya! 😊";
+  }
+  if (/^(bantu|help|bisa apa|fitur)/.test(lower)) {
+    return "Saya **AI Satria** — bisa bantu admin:\n\n1. **Keuangan** — tanya cara menabung, investasi, utang, dll.\n2. **Motivasi** — minta kata bijak & semangat.\n3. **Pertanyaan umum** — sains, teknologi, kesehatan, agama, dll.\n4. **Analisis data user** — ketik 'analisis keuangan'.\n\nCoba tanya apa saja! 😊";
+  }
+  if (aiMode === 'motivasi') {
+    return "✨ " + MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)] + "\n\nSemoga termotivasi! 💪";
+  }
+  for (const item of AI_KB) {
+    if (item.keywords.some(k => lower.includes(k))) return item.answer;
+  }
+  const mathMatch = lower.match(/^(\d+)\s*([+\-*/x])\s*(\d+)$/);
+  if (mathMatch) {
+    const a = parseFloat(mathMatch[1]), op = mathMatch[2], b = parseFloat(mathMatch[3]);
+    let result;
+    if (op === '+') result = a + b;
+    else if (op === '-') result = a - b;
+    else if (op === '*' || op === 'x') result = a * b;
+    else if (op === '/') result = b !== 0 ? a / b : 'tidak bisa dibagi 0';
+    return `Hasil: **${a} ${op} ${b} = ${result}** 🧮`;
+  }
+  if (/^(halo|hai|hi|hello|pagi|siang|sore|malam)/.test(lower)) {
+    return "Halo Admin! 👋 Saya **AI Satria**. Ada kabar apa hari ini? Ada yang bisa saya bantu?";
+  }
+  return "Maaf, saya belum paham pertanyaanmu. 😅\n\nCoba tanya dengan kata kunci lebih spesifik, atau ketik 'bantu' untuk melihat semua kemampuan saya.";
+}
+
+function analisisKeuangan() {
+  const emails = Object.keys(users);
+  if (emails.length === 0) return "📊 **Analisis Keuangan**\n\nBelum ada pengguna. Tambahkan pengguna dulu ya! 😊";
+
+  let totalTx = 0, totalIncome = 0, totalExpense = 0, totalDebt = 0, totalInst = 0, totalSav = 0;
+  emails.forEach(email => {
+    const tx = JSON.parse(localStorage.getItem('keuanganku_tx_' + email) || '[]');
+    totalTx += tx.length;
+    tx.forEach(t => {
+      if (t.type === 'income') totalIncome += t.amount;
+      else totalExpense += t.amount;
+    });
+    const debts = JSON.parse(localStorage.getItem('keuanganku_debt_' + email) || '[]');
+    totalDebt += debts.filter(d => !d.paid).reduce((s, d) => s + d.amount, 0);
+    const inst = JSON.parse(localStorage.getItem('keuanganku_inst_' + email) || '[]');
+    totalInst += inst.reduce((s, i) => s + Math.max(0, i.total - i.paid), 0);
+    const sav = JSON.parse(localStorage.getItem('keuanganku_sav_' + email) || '[]');
+    totalSav += sav.reduce((s, x) => s + x.current, 0);
+  });
+
+  const saldo = totalIncome - totalExpense;
+  const rasio = totalIncome > 0 ? (totalExpense / totalIncome * 100).toFixed(1) : 0;
+
+  let analisis = `📊 **Analisis Keuangan Admin**\n\n`;
+  analisis += `• Total Pengguna: **${emails.length}**\n`;
+  analisis += `• Total Transaksi: **${totalTx}**\n`;
+  analisis += `• Total Pemasukan: **${formatRupiah(totalIncome)}**\n`;
+  analisis += `• Total Pengeluaran: **${formatRupiah(totalExpense)}**\n`;
+  analisis += `• Saldo Bersih: **${formatRupiah(saldo)}**\n`;
+  analisis += `• Total Tunggakan Aktif: **${formatRupiah(totalDebt)}**\n`;
+  analisis += `• Sisa Cicilan: **${formatRupiah(totalInst)}**\n`;
+  analisis += `• Total Tabungan: **${formatRupiah(totalSav)}**\n`;
+  analisis += `• Rasio Pengeluaran: **${rasio}%** dari pemasukan\n\n`;
+
+  if (rasio > 100) analisis += `⚠️ **Peringatan!** Pengeluaran melebihi pemasukan.\n`;
+  else if (rasio > 80) analisis += `⚠️ **Perhatian!** Pengeluaran cukup tinggi.\n`;
+  else if (rasio > 50) analisis += `👍 **Cukup baik!** Terus jaga.\n`;
+  else analisis += `🎉 **Luar biasa!** Pengeluaran rendah.\n`;
+
+  return analisis;
+}
+
+/* ============================================================
+   INIT ADMIN
+============================================================ */
+function initAdmin() {
+  renderMotivasi();
+  renderUsers();
+  renderStats();
+  renderQuickReplies();
+  renderChat();
+  renderSelectedUserData();
+  if (chatHistory.length === 0) {
+    addAIMessage("Halo Admin! 👋 Saya **AI Satria**. Ada kabar apa hari ini? Saya bisa jawab **pertanyaan umum**, **keuangan**, **motivasi**, & **analisis data user**. Coba tanya apa saja!");
+  }
+}
+
+/* Auto-login jika Ingat Saya */
+(function checkAutoLogin() {
+  const logged = localStorage.getItem('keuanganku_admin_logged');
+  const savedAdmin = localStorage.getItem('keuanganku_remember_admin');
+  if (logged === '1' && savedAdmin === ADMIN_USER) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').classList.add('active');
+    initAdmin();
+  } else if (savedAdmin) {
+    document.getElementById('loginUser').value = savedAdmin;
+    document.getElementById('rememberAdmin').checked = true;
+  }
+})();
+
+initFabDrag();
+</script>
+</body>
+</html>
